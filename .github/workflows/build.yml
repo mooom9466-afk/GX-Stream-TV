@@ -1,4 +1,4 @@
-name: Build GX Stream TV
+name: Build GX Stream TV V03
 
 on:
   workflow_dispatch:
@@ -30,8 +30,8 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
-        run: unzip -o GX_Stream_TV_v02.zip -d project
+      - name: Extract V03 project
+        run: unzip -o GX_Stream_TV_v03.zip -d project
 
       - name: Build APK
         run: |
@@ -42,5 +42,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-APK
+          name: GX-Stream-TV-V03-APK
           path: project/**/build/outputs/apk/debug/*.apk
