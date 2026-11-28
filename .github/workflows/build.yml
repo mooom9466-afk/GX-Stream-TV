@@ -1,4 +1,4 @@
-name: Build GX Stream TV V03
+name: Build GX Stream TV V04
 
 on:
   workflow_dispatch:
@@ -30,17 +30,21 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract V03 project
-        run: unzip -o GX_Stream_TV_v03.zip -d project
+      - name: Extract V04 project
+        run: |
+          test -f GX_Stream_TV_v04.zip
+          unzip -o GX_Stream_TV_v04.zip -d project
 
       - name: Build APK
         run: |
           PROJECT=$(find project -name settings.gradle -print -quit)
+          test -n "$PROJECT"
           cd "$(dirname "$PROJECT")"
           gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V03-APK
+          name: GX-Stream-TV-V04-APK
           path: project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
