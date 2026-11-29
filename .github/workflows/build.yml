@@ -1,55 +1,55 @@
 
-name: Build GX Stream TV V09
+name: Build GX Stream TV V10
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-      - name: Setup Java
+      - name: Setup Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
         run: |
-          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          MANAGER=$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -n 1)
-          test -n "$MANAGER"
-          "$MANAGER" --sdk_root="$SDK" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract V09 project
+      - name: Extract V10 project
         run: |
-          test -f GX_Stream_TV_v09.zip
-          unzip -o GX_Stream_TV_v09.zip -d project
+          mkdir -p project
+          unzip -o GX_Stream_TV_v10_CC.zip -d project
 
       - name: Build APK
         run: |
-          PROJECT=$(find project -name settings.gradle -print -quit)
-          test -n "$PROJECT"
-          cd "$(dirname "$PROJECT")"
-          gradle assembleDebug \
-            --no-daemon \
-            --max-workers=2 \
-            -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" \
-            --stacktrace
+          SETTINGS=$(find project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          if [ -z "$SETTINGS" ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+          cd "$(dirname "$SETTINGS")"
+          gradle assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" --stacktrace
 
-      - name: Upload APK
+      - name: Upload V10 APK
         uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V09-APK
+          name: GX-Stream-TV-V10-CC-APK
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
