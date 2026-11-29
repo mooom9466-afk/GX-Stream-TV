@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V07
+name: Build GX Stream TV V09
 
 on:
   workflow_dispatch:
@@ -11,8 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -32,10 +31,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract V07 project
+      - name: Extract V09 project
         run: |
-          test -f GX_Stream_TV_v07.zip
-          unzip -o GX_Stream_TV_v07.zip -d project
+          test -f GX_Stream_TV_v09.zip
+          unzip -o GX_Stream_TV_v09.zip -d project
 
       - name: Build APK
         run: |
@@ -47,6 +46,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V07-APK
+          name: GX-Stream-TV-V09-APK
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
