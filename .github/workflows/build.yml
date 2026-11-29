@@ -1,18 +1,23 @@
 
-name: Build GX Stream TV V14
+name: Build GX Stream TV V15
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v5
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Install Android SDK
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
@@ -21,16 +26,20 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           "$MANAGER" 'platforms;android-35' 'build-tools;35.0.0'
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v14.zip -d project
+        run: unzip -o GX_Stream_TV_v15.zip -d project
+
       - name: Build APK
         working-directory: project
         run: gradle assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" --stacktrace
+
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V14-APK
+          name: GX-Stream-TV-V15-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
