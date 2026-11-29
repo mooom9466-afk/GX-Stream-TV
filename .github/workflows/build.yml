@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V10
+name: Build GX Stream TV V11
 
 on:
   push:
@@ -37,10 +37,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract V10 project
+      - name: Extract V11 project
         run: |
           mkdir -p project
-          unzip -o GX_Stream_TV_v10_CC.zip -d project
+          unzip -o GX_Stream_TV_v11.zip -d project
 
       - name: Build APK
         run: |
@@ -52,9 +52,9 @@ jobs:
           cd "$(dirname "$SETTINGS")"
           gradle assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" --stacktrace
 
-      - name: Upload V10 APK
+      - name: Upload V11 APK
         uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V10-CC-APK
+          name: GX-Stream-TV-V11-APK
           path: project/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
