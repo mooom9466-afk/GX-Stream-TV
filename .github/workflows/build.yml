@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V19
+name: Build GX Stream TV V20
 
 on:
   push:
@@ -25,14 +25,17 @@ jobs:
           test -n "$MANAGER"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          "$MANAGER" 'platforms;android-35' 'build-tools;35.0.0'
+          "$MANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v19.zip -d project
+        run: unzip -o GX_Stream_TV_v20.zip -d project
+
+      - name: Fetch Whisper source
+        run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
 
       - name: Build APK
         working-directory: project
@@ -40,6 +43,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V19-APK
+          name: GX-Stream-TV-V20-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
