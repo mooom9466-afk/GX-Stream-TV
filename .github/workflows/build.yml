@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V26
+name: Build GX Stream TV V27
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v26.zip -d project
+        run: unzip -o GX_Stream_TV_v27.zip -d project
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -49,6 +49,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V26-APK
+          name: GX-Stream-TV-V27-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
