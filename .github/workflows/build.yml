@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V17 Plus
+name: Build GX Stream TV V18
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v17_Plus.zip -d project
+        run: unzip -o GX_Stream_TV_v18.zip -d project
 
       - name: Build APK
         working-directory: project
@@ -40,6 +40,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V17-Plus-APK
+          name: GX-Stream-TV-V18-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
