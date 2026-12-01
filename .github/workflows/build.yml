@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V33
+name: Build GX Stream TV V34
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v33.zip -d project
+        run: unzip -o GX_Stream_TV_v34.zip -d project
 
       - name: Test audio recovery
         working-directory: project
@@ -66,6 +66,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V33-APK
+          name: GX-Stream-TV-V34-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
