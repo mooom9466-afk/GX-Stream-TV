@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V28
+name: Build GX Stream TV V29
 
 on:
   push:
@@ -32,7 +32,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v28.zip -d project
+        run: unzip -o GX_Stream_TV_v29.zip -d project
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -43,12 +43,18 @@ jobs:
           curl --fail --location --retry 3 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin -o project/app/src/main/assets/ggml-tiny-q5_1.bin
           test $(wc -c < project/app/src/main/assets/ggml-tiny-q5_1.bin) -gt 20000000
 
+      - name: Bundle offline English Vosk model
+        run: |
+          curl --fail --location --retry 3 https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip -o project/app/src/main/assets/vosk-en.zip
+          unzip -tq project/app/src/main/assets/vosk-en.zip
+          unzip -l project/app/src/main/assets/vosk-en.zip | grep 'am/final.mdl'
+
       - name: Build APK
         working-directory: project
         run: gradle assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V28-APK
+          name: GX-Stream-TV-V29-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
