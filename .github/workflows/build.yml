@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V29
+name: Build GX Stream TV V30
 
 on:
   push:
@@ -32,7 +32,15 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v29.zip -d project
+        run: unzip -o GX_Stream_TV_v30.zip -d project
+
+      - name: Test audio recovery
+        working-directory: project
+        run: |
+          mkdir -p /tmp/gx-tests
+          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay}.java tests/{TestAudioPipe,TestGX}.java
+          java -cp /tmp/gx-tests com.gx.stream.TestAudioPipe
+          java -cp /tmp/gx-tests com.gx.stream.TestGX
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -55,6 +63,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V29-APK
+          name: GX-Stream-TV-V30-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
