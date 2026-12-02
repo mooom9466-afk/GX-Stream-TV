@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V35
+name: Build GX Stream TV V36
 
 on:
   push:
@@ -32,19 +32,20 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v35.zip -d project
+        run: unzip -o GX_Stream_TV_v36.zip -d project
 
       - name: Test audio recovery
         working-directory: project
         run: |
           mkdir -p /tmp/gx-tests
-          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality}.java
+          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,ReceiverProtocol,ReceiverDiscovery}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestReceiverProtocol}.java
           java -cp /tmp/gx-tests com.gx.stream.TestAudioPipe
           java -cp /tmp/gx-tests com.gx.stream.TestGX
           java -cp /tmp/gx-tests com.gx.stream.TestAudioDiagnostics
           java -cp /tmp/gx-tests com.gx.stream.TestChannelEdits
           java -cp /tmp/gx-tests com.gx.stream.TestCaptionText
           java -cp /tmp/gx-tests com.gx.stream.TestLiveCaptionQuality
+          java -cp /tmp/gx-tests com.gx.stream.TestReceiverProtocol
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -61,18 +62,12 @@ jobs:
           unzip -tq project/app/src/main/assets/vosk-en.zip
           unzip -l project/app/src/main/assets/vosk-en.zip | grep 'am/final.mdl'
 
-      - name: Bundle higher accuracy English Vosk model
-        run: |
-          curl --fail --location --retry 3 https://alphacephei.com/vosk/models/vosk-model-en-us-0.22-lgraph.zip -o project/app/src/main/assets/vosk-en-quality.zip
-          unzip -tq project/app/src/main/assets/vosk-en-quality.zip
-          unzip -l project/app/src/main/assets/vosk-en-quality.zip | grep 'am/final.mdl'
-
       - name: Build APK
         working-directory: project
         run: gradle assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V35-APK
+          name: GX-Stream-TV-V36-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
