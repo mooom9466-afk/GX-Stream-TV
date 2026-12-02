@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V36
+name: Build GX Stream TV V39
 
 on:
   push:
@@ -32,20 +32,22 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v36.zip -d project
+        run: unzip -o GX_Stream_TV_v39.zip -d project
 
       - name: Test audio recovery
         working-directory: project
         run: |
           mkdir -p /tmp/gx-tests
-          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,ReceiverProtocol,ReceiverDiscovery}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestReceiverProtocol}.java
+          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer}.java
           java -cp /tmp/gx-tests com.gx.stream.TestAudioPipe
           java -cp /tmp/gx-tests com.gx.stream.TestGX
           java -cp /tmp/gx-tests com.gx.stream.TestAudioDiagnostics
           java -cp /tmp/gx-tests com.gx.stream.TestChannelEdits
           java -cp /tmp/gx-tests com.gx.stream.TestCaptionText
           java -cp /tmp/gx-tests com.gx.stream.TestLiveCaptionQuality
-          java -cp /tmp/gx-tests com.gx.stream.TestReceiverProtocol
+          java -cp /tmp/gx-tests com.gx.stream.TestLatestSentence
+          java -cp /tmp/gx-tests com.gx.stream.TestPlaybackWatch
+          java -cp /tmp/gx-tests com.gx.stream.TestOpusTokenizer
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -62,12 +64,45 @@ jobs:
           unzip -tq project/app/src/main/assets/vosk-en.zip
           unzip -l project/app/src/main/assets/vosk-en.zip | grep 'am/final.mdl'
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Bundle and verify OPUS-MT local Arabic translator
+        working-directory: project
+        run: |
+          set -euo pipefail
+          python -m pip install sentencepiece==0.2.0
+          MODEL=https://huggingface.co/Xenova/opus-mt-en-ar/resolve/034a684356c19021a187cda4d7f823298b913921
+          META=/tmp/gx-opus-meta
+          ASSETS=app/src/main/assets/opus
+          mkdir -p "$META" "$ASSETS"
+
+          for f in vocab.json config.json source.spm; do
+            curl --fail --location --retry 3 "$MODEL/$f" -o "$META/$f"
+          done
+
+          for f in encoder_model_quantized.onnx decoder_model_quantized.onnx; do
+            curl --fail --location --retry 3 "$MODEL/onnx/$f" -o "$ASSETS/$f"
+            test $(wc -c < "$ASSETS/$f") -gt 10000000
+          done
+
+          python tools/prepare_opus.py "$META" "$ASSETS"
+
+          java -cp /tmp/gx-tests com.gx.stream.TestOpusTokenizer "$ASSETS" "$META/tokenizer_cases.tsv"
+
+          curl --fail --location --retry 3 https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.0/onnxruntime-1.20.0.jar -o /tmp/gx-ort.jar
+
+          javac -encoding UTF-8 -cp /tmp/gx-tests:/tmp/gx-ort.jar -d /tmp/gx-tests app/src/main/java/com/gx/stream/OpusEngine.java tests/TestOpusInference.java
+
+          java -cp /tmp/gx-tests:/tmp/gx-ort.jar com.gx.stream.TestOpusInference "$ASSETS"
+
       - name: Build APK
         working-directory: project
         run: gradle assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V36-APK
+          name: GX-Stream-TV-V39-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
