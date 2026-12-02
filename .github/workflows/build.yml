@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V39
+name: Build GX Stream TV V40
 
 on:
   push:
@@ -32,13 +32,13 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v39.zip -d project
+        run: unzip -o GX_Stream_TV_v40.zip -d project
 
       - name: Test audio recovery
         working-directory: project
         run: |
           mkdir -p /tmp/gx-tests
-          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer}.java
+          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer,ReceiverDiscovery}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer,TestReceiverDiscovery}.java
           java -cp /tmp/gx-tests com.gx.stream.TestAudioPipe
           java -cp /tmp/gx-tests com.gx.stream.TestGX
           java -cp /tmp/gx-tests com.gx.stream.TestAudioDiagnostics
@@ -48,6 +48,7 @@ jobs:
           java -cp /tmp/gx-tests com.gx.stream.TestLatestSentence
           java -cp /tmp/gx-tests com.gx.stream.TestPlaybackWatch
           java -cp /tmp/gx-tests com.gx.stream.TestOpusTokenizer
+          java -cp /tmp/gx-tests com.gx.stream.TestReceiverDiscovery
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -103,6 +104,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V39-APK
+          name: GX-Stream-TV-V40-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
