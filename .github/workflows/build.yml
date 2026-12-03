@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V40
+name: Build GX Stream TV V41
 
 on:
   push:
@@ -32,13 +32,13 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v40.zip -d project
+        run: unzip -o GX_Stream_TV_v41.zip -d project
 
       - name: Test audio recovery
         working-directory: project
         run: |
           mkdir -p /tmp/gx-tests
-          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer,ReceiverDiscovery}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer,TestReceiverDiscovery}.java
+          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer,ReceiverDiscovery,ReceiverSessionPolicy}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer,TestReceiverDiscovery,TestReceiverSessionPolicy}.java
           java -cp /tmp/gx-tests com.gx.stream.TestAudioPipe
           java -cp /tmp/gx-tests com.gx.stream.TestGX
           java -cp /tmp/gx-tests com.gx.stream.TestAudioDiagnostics
@@ -49,6 +49,7 @@ jobs:
           java -cp /tmp/gx-tests com.gx.stream.TestPlaybackWatch
           java -cp /tmp/gx-tests com.gx.stream.TestOpusTokenizer
           java -cp /tmp/gx-tests com.gx.stream.TestReceiverDiscovery
+          java -cp /tmp/gx-tests com.gx.stream.TestReceiverSessionPolicy
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -104,6 +105,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V40-APK
+          name: GX-Stream-TV-V41-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
