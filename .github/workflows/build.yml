@@ -1,5 +1,5 @@
 
-name: Build GX Stream TV V44
+name: Build GX Stream TV V47
 
 on:
   push:
@@ -32,13 +32,14 @@ jobs:
           gradle-version: '8.9'
 
       - name: Extract project
-        run: unzip -o GX_Stream_TV_v44.zip -d project
+        run: unzip -o GX_Stream_TV_v47.zip -d project
 
       - name: Test audio recovery
         working-directory: project
         run: |
           mkdir -p /tmp/gx-tests
-          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer,ReceiverDiscovery,ReceiverSessionPolicy,RemoteFollow,StreamProfile}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer,TestReceiverDiscovery,TestReceiverSessionPolicy,TestRemoteFollow,TestStreamProfile}.java
+          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer,ReceiverDiscovery,ReceiverSessionPolicy,RemoteFollow,StreamProfile,TvDpad,StreamSession,StreamJournal}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer,TestReceiverDiscovery,TestReceiverSessionPolicy,TestRemoteFollow,TestStreamProfile,TestTvDpad,TestStreamSession}.java
+
           java -cp /tmp/gx-tests com.gx.stream.TestAudioPipe
           java -cp /tmp/gx-tests com.gx.stream.TestGX
           java -cp /tmp/gx-tests com.gx.stream.TestAudioDiagnostics
@@ -52,6 +53,8 @@ jobs:
           java -cp /tmp/gx-tests com.gx.stream.TestReceiverSessionPolicy
           java -cp /tmp/gx-tests com.gx.stream.TestRemoteFollow
           java -cp /tmp/gx-tests com.gx.stream.TestStreamProfile
+          java -cp /tmp/gx-tests com.gx.stream.TestTvDpad
+          java -cp /tmp/gx-tests com.gx.stream.TestStreamSession
 
       - name: Fetch Whisper source
         run: git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git project/app/src/main/cpp/whisper.cpp
@@ -77,9 +80,11 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install sentencepiece==0.2.0
+
           MODEL=https://huggingface.co/Xenova/opus-mt-en-ar/resolve/034a684356c19021a187cda4d7f823298b913921
           META=/tmp/gx-opus-meta
           ASSETS=app/src/main/assets/opus
+
           mkdir -p "$META" "$ASSETS"
 
           for f in vocab.json config.json source.spm; do
@@ -107,6 +112,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: GX-Stream-TV-V44-APK
+          name: GX-Stream-TV-V47-APK
           path: project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
