@@ -1,0 +1,103 @@
+workflows:
+  gx-v47:
+    name: GX Stream TV V47 APK
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      java: 17
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+        - $HOME/.gx-build-cache
+    scripts:
+      - name: Extract V47 and install Android SDK
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR"
+          unzip -tq GX_Stream_TV_v47.zip
+          unzip -oq GX_Stream_TV_v47.zip -d project
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then
+            MANAGER=$(find "$SDK/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          fi
+          test -x "$MANAGER"
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null
+          "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+          printf 'sdk.dir=%s\n' "$SDK" > project/local.properties
+      - name: Run V47 Java tests
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR/project"
+          mkdir -p /tmp/gx-tests
+          javac -d /tmp/gx-tests app/src/main/java/com/gx/stream/{AudioPipe,TsAudio,TsProbe,NameCodec,TsRelay,ChannelEdits,CaptionText,LiveCaptionQuality,LatestSentence,PlaybackWatch,OpusTokenizer,ReceiverDiscovery,ReceiverSessionPolicy,RemoteFollow,StreamProfile,TvDpad,StreamSession,StreamJournal}.java tests/{TestAudioPipe,TestGX,TestAudioDiagnostics,TestChannelEdits,TestCaptionText,TestLiveCaptionQuality,TestLatestSentence,TestPlaybackWatch,TestOpusTokenizer,TestReceiverDiscovery,TestReceiverSessionPolicy,TestRemoteFollow,TestStreamProfile,TestTvDpad,TestStreamSession}.java
+          java -cp /tmp/gx-tests com.gx.stream.TestAudioPipe
+          java -cp /tmp/gx-tests com.gx.stream.TestGX
+          java -cp /tmp/gx-tests com.gx.stream.TestAudioDiagnostics
+          java -cp /tmp/gx-tests com.gx.stream.TestChannelEdits
+          java -cp /tmp/gx-tests com.gx.stream.TestCaptionText
+          java -cp /tmp/gx-tests com.gx.stream.TestLiveCaptionQuality
+          java -cp /tmp/gx-tests com.gx.stream.TestLatestSentence
+          java -cp /tmp/gx-tests com.gx.stream.TestPlaybackWatch
+          java -cp /tmp/gx-tests com.gx.stream.TestOpusTokenizer
+          java -cp /tmp/gx-tests com.gx.stream.TestReceiverDiscovery
+          java -cp /tmp/gx-tests com.gx.stream.TestReceiverSessionPolicy
+          java -cp /tmp/gx-tests com.gx.stream.TestRemoteFollow
+          java -cp /tmp/gx-tests com.gx.stream.TestStreamProfile
+          java -cp /tmp/gx-tests com.gx.stream.TestTvDpad
+          java -cp /tmp/gx-tests com.gx.stream.TestStreamSession
+      - name: Prepare Gradle and offline translation models
+        script: |
+          set -euo pipefail
+          cd "$CM_BUILD_DIR/project"
+          CACHE="$HOME/.gx-build-cache"
+          mkdir -p "$CACHE" app/src/main/assets/opus
+          fetch() {
+            if [ ! -s "$2" ]; then
+              mkdir -p "$(dirname "$2")"
+              curl -fL --retry 6 --retry-delay 15 --retry-max-time 240 --connect-timeout 30 "$1" -o "$2.part"
+              mv "$2.part" "$2"
+            fi
+          }
+          fetch https://services.gradle.org/distributions/gradle-8.9-bin.zip "$CACHE/gradle-8.9-bin.zip"
+          if [ ! -x "$CACHE/gradle-8.9/bin/gradle" ]; then
+            unzip -oq "$CACHE/gradle-8.9-bin.zip" -d "$CACHE"
+          fi
+          git clone --depth 1 --branch v1.7.6 https://github.com/ggml-org/whisper.cpp.git app/src/main/cpp/whisper.cpp
+          fetch https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny-q5_1.bin "$CACHE/ggml-tiny-q5_1.bin"
+          test "$(wc -c < "$CACHE/ggml-tiny-q5_1.bin")" -gt 20000000
+          cp "$CACHE/ggml-tiny-q5_1.bin" app/src/main/assets/
+          fetch https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip "$CACHE/vosk-en.zip"
+          unzip -tq "$CACHE/vosk-en.zip"
+          unzip -l "$CACHE/vosk-en.zip" | grep 'am/final.mdl'
+          cp "$CACHE/vosk-en.zip" app/src/main/assets/
+          REV=034a684356c19021a187cda4d7f823298b913921
+          MODEL="https://huggingface.co/Xenova/opus-mt-en-ar/resolve/$REV"
+          META="$CACHE/opus-$REV"
+          ASSETS=app/src/main/assets/opus
+          mkdir -p "$META"
+          for f in vocab.json config.json source.spm; do
+            fetch "$MODEL/$f" "$META/$f"
+          done
+          for f in encoder_model_quantized.onnx decoder_model_quantized.onnx; do
+            fetch "$MODEL/onnx/$f" "$META/$f"
+            test "$(wc -c < "$META/$f")" -gt 10000000
+            cp "$META/$f" "$ASSETS/$f"
+          done
+          python3 -m venv /tmp/gx-python
+          /tmp/gx-python/bin/python -m pip install sentencepiece==0.2.0
+          /tmp/gx-python/bin/python tools/prepare_opus.py "$META" "$ASSETS"
+          java -cp /tmp/gx-tests com.gx.stream.TestOpusTokenizer "$ASSETS" "$META/tokenizer_cases.tsv"
+          fetch https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.0/onnxruntime-1.20.0.jar "$CACHE/onnxruntime-1.20.0.jar"
+          ORT="$CACHE/onnxruntime-1.20.0.jar"
+          javac -encoding UTF-8 -cp "/tmp/gx-tests:$ORT" -d /tmp/gx-tests app/src/main/java/com/gx/stream/OpusEngine.java tests/TestOpusInference.java
+          java -cp "/tmp/gx-tests:$ORT" com.gx.stream.TestOpusInference "$ASSETS"
+      - name: Build Android APK
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR/project"
+          "$HOME/.gx-build-cache/gradle-8.9/bin/gradle" assembleDebug --no-daemon --max-workers=2 -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8" --stacktrace
+          test -s app/build/outputs/apk/debug/app-debug.apk
+    artifacts:
+      - project/app/build/outputs/apk/debug/*.apk
